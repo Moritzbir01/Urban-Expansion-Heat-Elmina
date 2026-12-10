@@ -4,17 +4,17 @@ This SDS 320 Spatial Data Analytics project maps candidate urban expansion in El
 
 ## Data preparation
 
-The study area spans 101.50–101.54° E and 3.16–3.20° N (WGS 84). The project's local `QA_PIXEL` check reported 0% cloud cover within the study area on both dates under the workflow's QA rules and valid-pixel denominator. The workflow applies product scaling and valid-data masks and checks that both dates share a 30 m grid in UTM zone 47N (EPSG:32647), with matching dimensions (148 × 149) and affine transforms.
+The study area spans 101.50–101.54° E and 3.16–3.20° N (WGS 84). The project's local `QA_PIXEL` check reported 0% cloud cover within the study area on both dates under the workflow's QA rules and valid-pixel denominator. The workflow applies product scaling and valid-data masks and checks that both dates share a 30 m grid in UTM zone 47N (EPSG:32647), with matching dimensions (148  149) and affine transforms.
 
 ## Change detection and spatial validation
 
 | Approach | Method | Reported result |
 | --- | --- | --- |
-| NDVI/NDBI baseline | Flag candidate urban expansion where ΔNDVI ≤ −0.20 and ΔNDBI ≥ +0.10. Each difference is 2025 minus 2004. | 47.03% of valid baseline pixels met both criteria. |
+| NDVI/NDBI baseline | Flag candidate urban expansion where NDVI ≤ 0.20 and NDBI ≥ +0.10. Each difference is 2025 minus 2004. | 47.03% of valid baseline pixels met both criteria. |
 | Pretrained ChangeStar | Run an exploratory zero-shot transfer experiment through `torchange` and evaluate scores against the manual QGIS reference labels. | ROC-AUC **0.497**, approximately chance-level discrimination. |
-| Supervised Siamese CNN | Train on pairs of **9 × 9** multispectral patches with **six bands per date**, using QGIS change and no-change labels. Evaluate with spatial two-fold cross-validation. | Accuracy **0.912**, precision **0.875**, recall **1.000**, F1 **0.933**, ROC-AUC **0.994**. |
+| Supervised Siamese CNN | Train on pairs of **9  9** multispectral patches with **six bands per date**, using QGIS change and no-change labels. Evaluate with spatial two-fold cross-validation. | Accuracy **0.912**, precision **0.875**, recall **1.000**, F1 **0.933**, ROC-AUC **0.994**. |
 
-The manual QGIS raster provides local change and no-change labels for evaluation and CNN training. Spatial separation between folds reduces dependence between training and evaluation samples. The CNN classification threshold of **0.58** was optimized using the cross-validation results. The thresholded metrics are CV estimates after tuning, and independent held-out performance remains unmeasured. ROC-AUC summarizes discrimination across thresholds.
+The manual QGIS raster provides local change and no-change labels for evaluation and CNN training. Spatial separation between folds reduces dependence between training and evaluation samples. The reported accuracy, precision, recall and F1 use a fixed threshold of **0.50**. The mapping threshold of **0.58** was selected subsequently from pooled out-of-fold predictions. Performance at this mapping threshold has not been evaluated on an independent test set. ROC-AUC summarizes discrimination across thresholds.
 
 For full-area mapping, a separate final CNN was fitted on **all 294 labelled patches** and applied at the CV-selected threshold. The performance metrics above describe the fold models. The mapped CNN and NDVI/NDBI masks agreed on **75.0%** of compared pixels, with a change-class **Jaccard index of 0.651**. These figures measure agreement between the maps.
 
@@ -34,7 +34,11 @@ All three masks show higher mean relative LST change in the changed group. The L
 
 ## Project files and reproduction
 
-Start with the [clean analysis notebook](Elmina_heat_CLEAN.ipynb) in this repository. Place the separately obtained QGIS reference GeoTIFF beside it using the following layout.
+This repository contains the [analysis notebook](Elmina_heat_CLEAN.ipynb) and the [QGIS reference GeoTIFF](qgis_reference/elmina_reference_change_mask.tif). The raster contains 294 manually labelled pixels (112 no-change and 182 change). QGIS was used to produce the raster. Python reads it directly with Rasterio.
+
+### 1. Get the project files
+
+Clone the repository or choose **Code  Download ZIP** and extract it. Open a terminal in the repository root and keep this layout so the notebook can resolve the raster path.
 
 ```text
 Elmina_heat_CLEAN.ipynb
@@ -42,10 +46,38 @@ qgis_reference/
   elmina_reference_change_mask.tif
 ```
 
-1. Clone or download this repository and obtain the QGIS reference raster. Start Jupyter from the directory above so the notebook can resolve the relative reference path.
-2. Set up a Python environment with Jupyter, NumPy, pandas, Matplotlib, Rasterio, pystac-client, planetary-computer, scikit-learn and PyTorch. The ChangeStar experiment also requires torchange and access to pretrained weights.
-3. The notebook searches Microsoft Planetary Computer STAC for the specified acquisitions and accesses the Landsat assets directly. Follow the notebook for scene selection, scaling, QA and grid checks.
-4. Restart the kernel and run all cells in order. Use the notebook for the masking rules, spatial split, threshold selection and relative LST calculation.
+### 2. Set up Python
+
+The notebook records Python 3.13.13. Create and activate a fresh Python 3.13 environment from the repository root.
+
+On macOS or Linux:
+
+```sh
+python3.13 -m venv .venv
+source .venv/bin/activate
+```
+
+On Windows, use Command Prompt:
+
+```bat
+py -3.13 -m venv .venv
+.venv\Scripts\activate.bat
+```
+
+In the activated environment, install the dependencies and check that the ChangeStar model initializer imports.
+
+```sh
+python -m pip install jupyterlab ipykernel numpy pandas matplotlib rasterio pystac-client planetary-computer scikit-learn torch torchvision torchange huggingface-hub
+python -c "from torchange.models.changen2 import s0_init_s1c1_changestar_vitb_1x256"
+```
+
+For a platform-specific PyTorch installation, use the [official PyTorch installation selector](https://pytorch.org/get-started/locally/) for matching `torch` and `torchvision` builds. If the ChangeStar import fails, see the [torchange installation instructions](https://github.com/Z-Zheng/pytorch-change-models#installation).
+
+### 3. Run the notebook
+
+From the repository root with the environment active, start JupyterLab with `python -m jupyterlab`. Open `Elmina_heat_CLEAN.ipynb`, select the Python kernel for that environment, then restart the kernel and run all cells in order. The reference-data cell prints whether `qgis_reference/elmina_reference_change_mask.tif` exists before opening it.
+
+The notebook fetches Landsat Collection 2 Level-2 data from the [Microsoft Planetary Computer STAC API](https://planetarycomputer.microsoft.com/docs/quickstarts/reading-stac/) and signs the asset URLs automatically. The ChangeStar cell downloads pretrained [Changen2 weights](https://huggingface.co/EVER-Z/Changen2-ChangeStar1x256) on first use. Running all cells therefore requires network access to both services.
 
 ## Limitations
 
