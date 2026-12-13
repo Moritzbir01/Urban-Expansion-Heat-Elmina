@@ -4,15 +4,15 @@ This SDS 320 Spatial Data Analytics project maps candidate urban expansion in El
 
 ## Data preparation
 
-The study area spans 101.50–101.54° E and 3.16–3.20° N (WGS 84). The project's local `QA_PIXEL` check reported 0% cloud cover within the study area on both dates under the workflow's QA rules and valid-pixel denominator. The workflow applies product scaling and valid-data masks and checks that both dates share a 30 m grid in UTM zone 47N (EPSG:32647), with matching dimensions (148  149) and affine transforms.
+The study area spans 101.50–101.54° E and 3.16–3.20° N (WGS 84). The project's local `QA_PIXEL` check reported 0% cloud cover within the study area on both dates under the workflow's QA rules and valid-pixel denominator. The workflow applies product scaling and valid-data masks and checks that both dates share a 30 m grid in UTM zone 47N (EPSG:32647), with matching dimensions (148 &times; 149) and affine transforms.
 
 ## Change detection and spatial validation
 
 | Approach | Method | Reported result |
 | --- | --- | --- |
-| NDVI/NDBI baseline | Flag candidate urban expansion where NDVI ≤ 0.20 and NDBI ≥ +0.10. Each difference is 2025 minus 2004. | 47.03% of valid baseline pixels met both criteria. |
+| NDVI/NDBI baseline | Flag candidate urban expansion where &Delta;NDVI ≤ &minus;0.20 and &Delta;NDBI ≥ +0.10. Each difference is 2025 minus 2004. | 47.03% of valid baseline pixels met both criteria. |
 | Pretrained ChangeStar | Run an exploratory zero-shot transfer experiment through `torchange` and evaluate scores against the manual QGIS reference labels. | ROC-AUC **0.497**, approximately chance-level discrimination. |
-| Supervised Siamese CNN | Train on pairs of **9  9** multispectral patches with **six bands per date**, using QGIS change and no-change labels. Evaluate with spatial two-fold cross-validation. | Accuracy **0.912**, precision **0.875**, recall **1.000**, F1 **0.933**, ROC-AUC **0.994**. |
+| Supervised Siamese CNN | Train on pairs of **9 &times; 9** multispectral patches with **six bands per date**, using QGIS change and no-change labels. Evaluate with spatial two-fold cross-validation. | Accuracy **0.912**, precision **0.875**, recall **1.000**, F1 **0.933**, ROC-AUC **0.994**. |
 
 The manual QGIS raster provides local change and no-change labels for evaluation and CNN training. Spatial separation between folds reduces dependence between training and evaluation samples. The reported accuracy, precision, recall and F1 use a fixed threshold of **0.50**. The mapping threshold of **0.58** was selected subsequently from pooled out-of-fold predictions. Performance at this mapping threshold has not been evaluated on an independent test set. ROC-AUC summarizes discrimination across thresholds.
 
@@ -38,7 +38,7 @@ This repository contains the [analysis notebook](Elmina_heat_CLEAN.ipynb) and th
 
 ### 1. Get the project files
 
-Clone the repository or choose **Code  Download ZIP** and extract it. Open a terminal in the repository root and keep this layout so the notebook can resolve the raster path.
+Clone the repository or choose **Code &rarr; Download ZIP** and extract it. Open a terminal in the repository root and keep this layout so the notebook can resolve the raster path.
 
 ```text
 Elmina_heat_CLEAN.ipynb
